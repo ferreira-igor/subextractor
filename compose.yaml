@@ -6,6 +6,17 @@ services:
     environment:
       TZ: "${TZ:-America/Sao_Paulo}"
       SCHEDULER: "${SCHEDULER:-0 5 * * *}"
+      STARTUP_SCAN: "${STARTUP_SCAN:-1}"
+      LANGS: "${LANGS:-en,pt,pt-BR}"
+      INCLUDE_FORCED: "${INCLUDE_FORCED:-0}"
+      INCLUDE_SDH: "${INCLUDE_SDH:-0}"
+      IGNORE_VOBSUB: "${IGNORE_VOBSUB:-0}"
+      IGNORE_COMMENTARY: "${IGNORE_COMMENTARY:-1}"
+      IGNORE_SIGNS_SONGS: "${IGNORE_SIGNS_SONGS:-1}"
+      UNKNOWN_LANG: "${UNKNOWN_LANG:-skip}"
+      OVERWRITE: "${OVERWRITE:-0}"
+      DRY_RUN: "${DRY_RUN:-0}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
     volumes:
       - "${MEDIA_DIR:-./videos}:/media"
     entrypoint: ["python", "-u", "/app/scheduler.py"]

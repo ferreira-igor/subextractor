@@ -24,6 +24,7 @@ def test_invalid_configuration_fails_before_scheduling(monkeypatch, name, value)
 def test_scheduled_run_uses_requested_timezone_and_arguments(monkeypatch):
     monkeypatch.setenv("SCHEDULER", "0 5 * * *")
     monkeypatch.setenv("TZ", "America/Sao_Paulo")
+    monkeypatch.delenv("LANGS", raising=False)
     calls = []
 
     class Clock:
@@ -46,6 +47,73 @@ def test_scheduled_run_uses_requested_timezone_and_arguments(monkeypatch):
     with pytest.raises(StopIteration):
         scheduler.main(["/media", "--langs", "pt"])
     assert calls == [["/media", "--langs", "pt"]]
+
+
+def test_environment_options_translate_to_cli_arguments(monkeypatch):
+    values = {
+        "STARTUP_SCAN": "1",
+        "LANGS": "en,pt,pt-BR",
+        "INCLUDE_FORCED": "0",
+        "INCLUDE_SDH": "0",
+        "IGNORE_VOBSUB": "0",
+        "IGNORE_COMMENTARY": "1",
+        "IGNORE_SIGNS_SONGS": "1",
+        "UNKNOWN_LANG": "skip",
+        "OVERWRITE": "0",
+        "DRY_RUN": "1",
+        "LOG_LEVEL": "DEBUG",
+    }
+    for name, value in values.items():
+        monkeypatch.setenv(name, value)
+    assert scheduler._environment_options() == (
+        True,
+        [
+            "--include-forced", "n",
+            "--include-sdh", "n",
+            "--ignore-vobsub", "n",
+            "--ignore-commentary", "y",
+            "--ignore-signs-songs", "y",
+            "--overwrite", "n",
+            "--dry-run", "y",
+            "--langs", "en,pt,pt-BR",
+            "--unknown-lang", "skip",
+            "--log-level", "DEBUG",
+        ],
+    )
+
+
+def test_invalid_boolean_environment_value_fails(monkeypatch):
+    monkeypatch.setenv("SCHEDULER", "0 5 * * *")
+    monkeypatch.setenv("TZ", "America/Sao_Paulo")
+    monkeypatch.setenv("INCLUDE_SDH", "m")
+    assert scheduler.main(["/media"]) == 1
+
+
+def test_startup_scan_runs_before_scheduled_scan(monkeypatch):
+    monkeypatch.setenv("SCHEDULER", "0 5 * * *")
+    monkeypatch.setenv("TZ", "America/Sao_Paulo")
+    monkeypatch.setenv("STARTUP_SCAN", "1")
+    monkeypatch.setenv("LANGS", "en,pt")
+    calls = []
+    sleeps = []
+
+    class Clock:
+        @staticmethod
+        def now(zone):
+            return datetime(2026, 12, 18, 5, 0, tzinfo=zone)
+
+    def sleep(_):
+        sleeps.append(True)
+        if len(sleeps) == 2:
+            raise StopIteration
+
+    monkeypatch.setattr(scheduler, "datetime", Clock)
+    monkeypatch.setattr(scheduler.time, "sleep", sleep)
+    monkeypatch.setattr(scheduler, "_run", lambda args: calls.append(args) or 0)
+    with pytest.raises(StopIteration):
+        scheduler.main(["/media"])
+    expected_args = ["/media", "--langs", "en,pt"]
+    assert calls == [expected_args, expected_args]
 
 
 def test_scheduled_failure_is_reported(monkeypatch, caplog):

@@ -17,7 +17,7 @@ FROM python:3.12-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ffmpeg mkvtoolnix tzdata tesseract-ocr \
+        ffmpeg libgl1 libglib2.0-0 mkvtoolnix tzdata tesseract-ocr \
         tesseract-ocr-ara tesseract-ocr-ces tesseract-ocr-chi-sim \
         tesseract-ocr-chi-tra tesseract-ocr-dan tesseract-ocr-deu \
         tesseract-ocr-ell tesseract-ocr-eng tesseract-ocr-fin \
