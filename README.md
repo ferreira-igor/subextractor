@@ -1,7 +1,7 @@
 # SubExtractor
 
 Ferramenta de linha de comando para extrair faixas de legenda de arquivos de
-vídeo. O container inclui Python, FFmpeg/ffprobe, `mkvextract`, Tesseract e
+vídeo. O container inclui Python, FFmpeg/ffprobe, `mkvextract`, pgsrip, Tesseract e
 o [fork VobSub2SRT](https://github.com/ferreira-igor/VobSub2SRT).
 
 ## Executar com Docker
@@ -39,8 +39,8 @@ docker run --rm subextractor --help
 ```
 
 A imagem converte legendas VobSub (`dvd_subtitle`) para SRT usando VobSub2SRT
-e inclui os pacotes de idioma Tesseract reconhecidos pelo projeto. Legendas PGS
-exigem `pgsrip`, que não está incluído na imagem.
+e legendas PGS usando pgsrip. Ela inclui os pacotes de idioma Tesseract
+reconhecidos pelo projeto.
 
 ## Imagem publicada
 
@@ -68,18 +68,32 @@ HOST_UID="$(id -u)" HOST_GID="$(id -g)" \
   docker compose up --build -d
 ```
 
-Por padrão, o processamento ocorre todos os dias às 5h no fuso
-`America/Sao_Paulo`. Defina `TZ` e `SCHEDULER` no ambiente ou em um arquivo
-`.env` para alterar o fuso e a expressão crontab de cinco campos. Por exemplo:
+O Compose configura as opções do script por variáveis de ambiente. Os valores
+padrão estão definidos no próprio `compose.yaml` e podem ser substituídos pelo
+ambiente do shell ou por um arquivo `.env`:
 
 ```dotenv
 TZ=America/Sao_Paulo
-SCHEDULER=*/30 * * * *
+SCHEDULER=0 5 * * *
+STARTUP_SCAN=1
+LANGS=en,pt,pt-BR
+INCLUDE_FORCED=0
+INCLUDE_SDH=0
+IGNORE_VOBSUB=0
+IGNORE_COMMENTARY=1
+IGNORE_SIGNS_SONGS=1
+UNKNOWN_LANG=skip
+OVERWRITE=0
+DRY_RUN=0
+LOG_LEVEL=INFO
 ```
 
-O agendador não executa imediatamente ao iniciar e não sobrepõe execuções:
-horários que ocorrerem durante um processamento são ignorados. Consulte a saída
-com `docker compose logs -f` e pare o serviço com `docker compose down`.
+Variáveis booleanas aceitam `0` (desativado) ou `1` (ativado). `STARTUP_SCAN=1`
+faz uma varredura ao iniciar o container; depois, o processamento segue o
+cronograma. O padrão é executar todos os dias às 5h no fuso
+`America/Sao_Paulo`. O agendador não sobrepõe execuções: horários que ocorrerem
+durante um processamento são ignorados. Consulte a saída com
+`docker compose logs -f` e pare o serviço com `docker compose down`.
 
 Para executar manualmente, substitua o entrypoint do serviço:
 
