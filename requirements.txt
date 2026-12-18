@@ -1,2 +1,2 @@
-# Runtime dependencies use only the Python standard library.
+croniter==6.0.0
 pytest>=7.0
